@@ -68,9 +68,12 @@ final class AppFlowTests: XCTestCase {
             } else if step == 0, app.tabBars.buttons["Browse"].exists {
                 app.tabBars.buttons["Browse"].tap()
             } else {
-                app.navigationBars.firstMatch.buttons.firstMatch.tap()
+                // The library's own bar is still there behind the picker, so take the button that is really in front.
+                let back = app.navigationBars.buttons.allElementsBoundByIndex.first { $0.frame.minX < 80 && $0.isHittable }
+                back?.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
             }
             sleep(2)
+            shot("12 picker step \(step)")
         }
         shot("12 picker")
         tap(pickerCell("outside"))
