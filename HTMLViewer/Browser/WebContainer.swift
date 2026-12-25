@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 import WebKit
 
 /// Hosts the selected tab's web view, and watches the top-right corner in fullscreen mode.
@@ -170,6 +171,7 @@ private final class TouchObserver: UIGestureRecognizer {
 
     override func reset() {
         super.reset()
+        if touch != nil { onEnded() }
         touch = nil
     }
 
