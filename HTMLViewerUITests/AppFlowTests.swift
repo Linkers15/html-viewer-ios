@@ -30,6 +30,7 @@ final class AppFlowTests: XCTestCase {
         openWelcome()
         shot("2 top bar")
         tap(app.buttons["Menu"])
+        sleep(1)
         shot("3 menu")
         tap(app.buttons["Fullscreen"])
         XCTAssertTrue(app.buttons["Menu"].waitForNonExistence(timeout: 5))
@@ -40,8 +41,9 @@ final class AppFlowTests: XCTestCase {
         corner.press(forDuration: 0.8)
         XCTAssertFalse(app.buttons["Quit File"].waitForExistence(timeout: 1), "A short press must not open the menu")
         corner.press(forDuration: 2.8)
-        XCTAssertTrue(app.buttons["Show Top Bar"].waitForExistence(timeout: 5))
+        sleep(1)
         shot("5 corner menu")
+        XCTAssertTrue(app.buttons["Show Top Bar"].waitForExistence(timeout: 5))
         tap(app.buttons["Quit File"])
         XCTAssertTrue(app.buttons["Open Welcome"].waitForExistence(timeout: 5))
     }

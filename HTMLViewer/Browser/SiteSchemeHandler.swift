@@ -11,6 +11,8 @@ final class SiteSchemeHandler: NSObject, WKURLSchemeHandler {
     private static let chunkSize = 2_000_000
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        // Only touched on the main thread; the queue merely carries it along.
+        nonisolated(unsafe) let task = task
         let id = ObjectIdentifier(task)
         let request = task.request
         let started = Date()
