@@ -94,6 +94,8 @@ final class WebContainerView: UIView, UIGestureRecognizerDelegate {
         let timer = Timer(timeInterval: holdSeconds, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.stopHold()
+                // The page saw a long press too, and may have selected a word.
+                self?.current?.evaluateJavaScript("getSelection().removeAllRanges()", completionHandler: nil)
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 self?.onCornerHold()
             }
