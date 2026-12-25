@@ -69,7 +69,7 @@ private struct KeyValueList: View {
                         }
                     }
                     .tint(.primary)
-                    .swipeActions { Button("Delete", role: .destructive) { change { try await remove(item.key) } } }
+                    .swipeActions { Button("Delete") { change { try await remove(item.key) } }.tint(.red) }
                 }
             }
             .listStyle(.plain)
@@ -271,9 +271,9 @@ private struct RecordList: View {
                 }
                 .tint(.primary)
                 .swipeActions {
-                    Button("Delete", role: .destructive) {
+                    Button("Delete") {
                         change("recordDelete(name, store, index)", ["index": index])
-                    }
+                    }.tint(.red)
                 }
             }
             if records.count == 500 { Text("Showing the first 500 records.").foregroundStyle(.secondary) }

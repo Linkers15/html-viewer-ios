@@ -262,7 +262,7 @@ struct HistoryView: View {
                 .tint(.primary)
                 .swipeActions {
                     if showsBookmarks {
-                        Button("Remove", role: .destructive) { browser.toggleBookmark(link.url, title: link.title) }
+                        Button("Remove") { browser.toggleBookmark(link.url, title: link.title) }.tint(.red)
                     }
                 }
             }

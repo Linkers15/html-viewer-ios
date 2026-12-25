@@ -239,7 +239,7 @@ private struct ElementDetail: View {
                             Button { edit(attribute) } label: { LabeledContent(attribute.name, value: attribute.value) }
                                 .tint(.primary)
                                 .swipeActions {
-                                    Button("Delete", role: .destructive) { setAttribute(attribute.name, nil) }
+                                    Button("Delete") { setAttribute(attribute.name, nil) }.tint(.red)
                                 }
                         }
                         HStack {

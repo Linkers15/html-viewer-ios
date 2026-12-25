@@ -134,8 +134,10 @@ private struct FolderView: View {
             }
         }
         .contextMenu { menu(item) }
+        // Not `role: .destructive`: that takes the row out of the list at once, and when the item is still there because
+        // the app asks first, the list no longer matches its data and iOS crashes. The same goes for every swipe button.
         .swipeActions {
-            Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete(item) }.tint(.red)
+            Button("Delete", systemImage: "trash") { confirmDelete(item) }.tint(.red)
             Button("Rename", systemImage: "pencil") { rename(item) }
         }
     }

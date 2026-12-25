@@ -66,7 +66,7 @@ private struct NotificationSettings: View {
                 ForEach(service.permissions.sorted { $0.key < $1.key }, id: \.key) { origin, permission in
                     Toggle(service.displayName(for: origin), isOn: Binding(
                         get: { permission == "granted" }, set: { service.set($0 ? "granted" : "denied", for: origin) }))
-                        .swipeActions { Button("Forget", role: .destructive) { service.set(nil, for: origin) } }
+                        .swipeActions { Button("Forget") { service.set(nil, for: origin) }.tint(.red) }
                 }
             } footer: { Text("Changes apply the next time a page loads.") }
             Button("Open iOS Notification Settings") {
@@ -87,10 +87,10 @@ private struct CrashReportList: View {
                 ForEach(reports, id: \.self) { url in
                     Button(url.lastPathComponent) { Dialogs.share([url]) }
                         .swipeActions {
-                            Button("Delete", role: .destructive) {
+                            Button("Delete") {
                                 try? FileManager.default.removeItem(at: url)
                                 reports = CrashReporter.reports()
-                            }
+                            }.tint(.red)
                         }
                 }
             } footer: { Text("Tap a report to share it. Reports stay on this device; some only appear after the app is opened again.") }
@@ -114,7 +114,7 @@ private struct WebsiteDataView: View {
                     Text(SiteRegistry.shared.siteName(forHost: record.displayName) ?? record.displayName)
                     Text(record.dataTypes.map(Self.name).sorted().joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
                 }
-                .swipeActions { Button("Delete", role: .destructive) { Task { await remove([record]) } } }
+                .swipeActions { Button("Delete") { Task { await remove([record]) } }.tint(.red) }
             }
             if !records.isEmpty {
                 Button("Delete All Website Data", role: .destructive) {

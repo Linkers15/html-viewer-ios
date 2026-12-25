@@ -89,6 +89,32 @@ final class AppFlowTests: XCTestCase {
         XCTAssertTrue(app.webViews.staticTexts["Outside"].waitForExistence(timeout: 10))
     }
 
+    func testSwipeToDelete() {
+        tap(app.buttons["Add"])
+        tap(app.buttons["New HTML File"])
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.typeText(XCUIKeyboardKey.delete.rawValue + String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "swipe.html")
+        tap(app.alerts.buttons["Create"])
+        XCTAssertTrue(app.textViews["code"].waitForExistence(timeout: 10))
+        tap(app.buttons["Close"])
+
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "swipe.html")).firstMatch
+        for confirm in [false, true] {
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.swipeLeft()
+            tap(app.buttons["Delete"].firstMatch)
+            sleep(2)
+            shot("14 delete \(confirm ? "confirm" : "cancel")")
+            tap(app.alerts.buttons[confirm ? "Delete" : "Cancel"])
+            sleep(2)
+            XCTAssertEqual(app.state, .runningForeground, "The app crashed")
+        }
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10))
+        shot("15 deleted")
+        XCTAssertTrue(app.buttons["Open Welcome"].exists)
+    }
+
     func testTypingAndScrollingInEditor() {
         openWelcome()
         tap(app.buttons["Menu"])
