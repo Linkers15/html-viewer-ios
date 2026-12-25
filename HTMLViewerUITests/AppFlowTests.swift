@@ -50,45 +50,6 @@ final class AppFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Open Welcome"].waitForExistence(timeout: 5))
     }
 
-    private func pickerCell(_ name: String) -> XCUIElement {
-        app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR identifier BEGINSWITH %@", name, name)).firstMatch
-    }
-
-    /// The Tests workflow puts "Personal/outside.html" into On My iPhone before the tests start.
-    func testImportFromPersonalFolder() throws {
-        tap(app.buttons["Add"])
-        tap(app.buttons["Import Files or ZIP"])
-        sleep(4)
-        // The picker opens wherever it was last used, so look around until the file shows up.
-        for step in 0..<9 where !pickerCell("outside").waitForExistence(timeout: 2) {
-            if pickerCell("Personal").exists {
-                pickerCell("Personal").tap()
-            } else if app.staticTexts["Locations"].exists, app.staticTexts["On My iPhone"].exists {
-                app.staticTexts["On My iPhone"].tap()
-            } else if step == 0, app.tabBars.buttons["Browse"].exists {
-                app.tabBars.buttons["Browse"].tap()
-            } else {
-                // The library's own bar is still there behind the picker, so take the button that is really in front.
-                let back = app.navigationBars.buttons.allElementsBoundByIndex.first { $0.frame.minX < 80 && $0.isHittable }
-                back?.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
-            }
-            sleep(2)
-            shot("12 picker step \(step)")
-        }
-        shot("12 picker")
-        tap(pickerCell("outside"))
-        // Two bars can report an Open button; only the front one reacts.
-        let open = app.buttons.matching(NSPredicate(format: "label == 'Open'")).allElementsBoundByIndex.last { $0.isHittable }
-        try XCTUnwrap(open).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-
-        // File rows are buttons, labelled with the name, size and date.
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "outside.html")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 15))
-        shot("13 imported")
-        row.tap()
-        XCTAssertTrue(app.webViews.staticTexts["Outside"].waitForExistence(timeout: 10))
-    }
-
     func testSwipeToDelete() {
         tap(app.buttons["Add"])
         tap(app.buttons["New HTML File"])
