@@ -31,9 +31,8 @@ jobs:
         run: |
           app=build/Build/Products/Release-iphoneos/HTMLViewer.app/HTMLViewer
           otool -L "$app"
-          # Not present on every iOS version: the app must neither need it to launch nor call into it.
-          ! otool -L "$app" | grep swiftWebKit | grep -v weak
-          ! xcrun dyld_info -imports "$app" | grep swiftWebKit
+          # Missing on some iOS versions, where linking it stops the app from launching.
+          if otool -L "$app" | grep swiftWebKit; then exit 1; fi
       - name: Package
         run: |
           mkdir Payload
