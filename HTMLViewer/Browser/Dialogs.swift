@@ -58,8 +58,8 @@ enum Dialogs {
     private final class PickerDelegate: NSObject, UIDocumentPickerDelegate {
         let onPick: ([URL]) -> Void
         init(onPick: @escaping ([URL]) -> Void) { self.onPick = onPick }
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onPick(urls) }
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { onPick([]) }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { NSLog("PICKDIAG picked %@", urls.description); onPick(urls) }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { NSLog("PICKDIAG cancelled"); onPick([]) }
     }
 
     /// The picker only holds its delegate weakly.

@@ -1,61 +1,42 @@
 name: Tests
-
-# macOS minutes are expensive on private repositories, so tests run for pull requests and on demand.
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
-      print_screenshots:
-        description: Also print screenshots to the log as base64
-        type: boolean
-        default: false
-
+      print_screenshots: { type: boolean, default: false }
+  push:
+    branches: [diag-picker]
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [HTMLViewerTests, HTMLViewerUITests]
-        # Each runner only drives simulators its Xcode knows about.
-        include-os: [{ os: macos-15, ios: iOS-18 }, { os: macos-26, ios: iOS-26 }]
-    runs-on: ${{ matrix.include-os.os }}
-    timeout-minutes: 20
+  diag:
+    runs-on: macos-15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Test
-        timeout-minutes: 12
+        timeout-minutes: 11
         run: |
-          set -o pipefail
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("${{ matrix.include-os.ios }}")) | .value[] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
-          xcrun simctl list devices | grep -B99 "$device" | grep -e '^--' -e "$device" | tail -2
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
+          echo "device=$device" >> $GITHUB_ENV
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
-          xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" \
-            -derivedDataPath build -resultBundlePath Tests.xcresult -only-testing:${{ matrix.target }} -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 \
-            | tee test.log | grep -E '(error|warning):|Test Case|Executed|TEST|BUILD'
-      - name: Show failure details
-        if: failure() || cancelled()
-        run: |
-          grep -vE '^(    |CompileSwift|SwiftCompile|builtin|cd |$)' test.log | grep -vE 'not stripping|appintents|^[A-Z][A-Za-z\\ ]+ .*from project' | tail -40
-          for report in $(ls -t ~/Library/Logs/DiagnosticReports/HTMLViewer*.ips 2>/dev/null | head -2); do
-            tail -n +2 "$report" | jq -r '.exception, .termination, .asi, (.threads[] | select(.triggered) | .frames[:25][] | "\(.symbol) \(.sourceFile // "") \(.sourceLine // "")")'
+          for d in ~/Library/Developer/CoreSimulator/Devices/$device/data/Containers/Shared/AppGroup/*/; do
+            id=$(plutil -extract MCMMetadataIdentifier raw "$d.com.apple.mobile_container_manager.metadata.plist")
+            if [ "$id" = group.com.apple.FileProvider.LocalStorage ]; then mkdir -p "$d/File Provider Storage"; echo '<h1>Outside</h1>' > "$d/File Provider Storage/outside.html"; echo "PLACED $d"; fi
           done
-      - name: Export screenshots
+          xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" -derivedDataPath build \
+            -resultBundlePath Tests.xcresult -only-testing:HTMLViewerUITests/PickerDiag -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 > test.log 2>&1 || true
+          grep -E 'error:|Test Case|DIAG' test.log
+      - name: Logs
         if: always()
-        run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path attachments || true
-      - name: Print screenshots
-        if: always() && inputs.print_screenshots
         run: |
-          cd attachments
+          xcrun simctl spawn $device log show --last 6m --style compact --predicate 'eventMessage CONTAINS "PICKDIAG" OR ((process == "HTMLViewer" OR process CONTAINS "Document" OR process CONTAINS "Files") AND (messageType == error OR messageType == fault OR subsystem CONTAINS "DocumentManager" OR subsystem CONTAINS "DocumentPicker"))' > sys.log || true
+          wc -l sys.log; grep -E "PICKDIAG|pick|Pick|xten|andbox|ntitle|copy|Copy|denied" sys.log | cut -c1-420 | tail -150
+          codesign -d --entitlements - build/Build/Products/Debug-iphonesimulator/HTMLViewer.app 2>&1 | head -30
+      - name: Shots
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path Tests.xcresult --output-path attachments; cd attachments
           jq -r '.[].attachments[] | select(.exportedFileName | endswith(".png")) | "\(.exportedFileName)\t\(.suggestedHumanReadableName)"' manifest.json |
           while IFS=$'\t' read -r file name; do
             sips -Z 1100 -s format jpeg -s formatOptions 55 "$file" --out shot.jpg > /dev/null
             echo "SHOT $name $(base64 -i shot.jpg | tr -d '\n')"
           done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ${{ matrix.target }}-${{ matrix.include-os.ios }}
-          path: |
-            attachments
-            test.log
