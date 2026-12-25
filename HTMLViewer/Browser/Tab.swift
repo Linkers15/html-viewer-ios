@@ -202,7 +202,7 @@ final class Tab: NSObject, ObservableObject, Identifiable {
     static func message(of error: Error) -> String {
         let text = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? ""
         if text.contains("__dt") || text.contains("__hv") { return "DevTools are not available on this page." }
-        (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
+        return text.isEmpty ? error.localizedDescription : text
     }
 }
 
