@@ -4,7 +4,7 @@ A fast viewer, browser and editor for HTML files and whole websites on iPhone an
 
 ## Install
 
-1. Get `HTMLViewer.ipa` from the [latest release](../../releases/latest), or from the newest [Build IPA run](../../actions/workflows/build.yml).
+1. Get `HTMLViewer.ipa` from the [latest release](../../releases/latest), or open the newest [Build IPA run](../../actions/workflows/build.yml), download **HTMLViewer-ipa** at the bottom, and unzip it.
 2. The IPA is **unsigned**. Install it with a tool that signs it with your Apple ID, such as [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). Apps signed with a free Apple ID stop opening after 7 days and need to be refreshed.
 
 To run it from a Mac instead, open `HTMLViewer.xcodeproj` in Xcode 16 or later, choose your team under Signing & Capabilities, and press Run.
@@ -77,4 +77,4 @@ Known limits:
 | `HTMLViewer/DevTools`, `Editor`, `Library`, `Settings` | Screens |
 | `WebAssets` | `bridge.js` (runs in pages), `devtools.js` (isolated), sample site |
 
-GitHub Actions builds the IPA on every push to `main`. Pushing a tag such as `v1.1.0` also publishes a release. The **Tests** workflow runs on pull requests, or by hand from the Actions tab.
+GitHub Actions builds the IPA on every push to `main`. Pushing a tag such as `v1.1.0`, or creating a release with a new tag on the Releases page, also attaches the IPA to that release. The **Tests** workflow runs on pull requests, or by hand from the Actions tab.
