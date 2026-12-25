@@ -3,7 +3,7 @@ name: Build IPA
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", ".github/workflows/test.yml"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -27,6 +27,13 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath build \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E '(error|warning):|BUILD' | sort -u
+      - name: Check libraries
+        run: |
+          app=build/Build/Products/Release-iphoneos/HTMLViewer.app/HTMLViewer
+          otool -L "$app"
+          # Not present on every iOS version: the app must neither need it to launch nor call into it.
+          ! otool -L "$app" | grep swiftWebKit | grep -v weak
+          ! xcrun dyld_info -imports "$app" | grep swiftWebKit
       - name: Package
         run: |
           mkdir Payload

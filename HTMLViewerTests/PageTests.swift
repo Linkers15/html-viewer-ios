@@ -39,7 +39,7 @@ final class PageTests: XCTestCase {
 
     private func evaluate(_ code: String, in tab: Tab) async throws -> String {
         let view = try XCTUnwrap(tab.webView)
-        return try await view.callAsyncJavaScript("return String(await (async () => { \(code) })())", arguments: [:], in: nil, contentWorld: .page) as? String ?? ""
+        return try await view.runAsync("return String(await (async () => { \(code) })())", in: .page) as? String ?? ""
     }
 
     func testModulesFetchCookiesAndStorage() async throws {

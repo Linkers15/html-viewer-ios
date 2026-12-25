@@ -119,7 +119,7 @@ final class BrowserModel: ObservableObject {
         sheet = nil
         if let tab = tabs.first(where: { $0.url == url }) {
             select(tab)
-            tab.webView?.callAsyncJavaScript("__hv.clicked(id)", arguments: ["id": id], in: nil, in: .page, completionHandler: nil)
+            Task { _ = try? await tab.webView?.runAsync("__hv.clicked(id)", ["id": id], in: .page) }
         } else {
             newTab(url: url, mode: settings.viewMode(for: url))
         }

@@ -113,7 +113,7 @@ struct PageMenu: View {
     }
 
     private func sharePDF() async {
-        guard let webView = tab.webView, let data = try? await webView.pdf() else { return Toast.shared.show("Could not create the PDF") }
+        guard let webView = tab.webView, let data = try? await webView.pdfData() else { return Toast.shared.show("Could not create the PDF") }
         shareData(data, "\(fileName).pdf")
     }
 

@@ -173,9 +173,8 @@ final class Tab: NSObject, ObservableObject, Identifiable {
         guard let webView else { throw ScriptError(errorDescription: "The page is not loaded.") }
         let result: Any?
         do {
-            result = try await webView.callAsyncJavaScript(
-                "return JSON.stringify(await __dt.\(expression))", arguments: arguments, in: nil,
-                contentWorld: WebViewFactory.devToolsWorld)
+            result = try await webView.runAsync(
+                "return JSON.stringify(await __dt.\(expression))", arguments, in: WebViewFactory.devToolsWorld)
         } catch {
             throw ScriptError(errorDescription: Self.message(of: error))
         }
@@ -192,8 +191,7 @@ final class Tab: NSObject, ObservableObject, Identifiable {
         console.append([ConsoleEntry(level: .input, text: code)])
         guard let webView else { return }
         do {
-            let result = try await webView.callAsyncJavaScript(
-                "return await __hv.run(code)", arguments: ["code": code], in: nil, contentWorld: .page)
+            let result = try await webView.runAsync("return await __hv.run(code)", ["code": code], in: .page)
             console.append([ConsoleEntry(level: .result, text: result as? String ?? "undefined")])
         } catch {
             console.append([ConsoleEntry(level: .error, text: Self.message(of: error))])

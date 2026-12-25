@@ -33,7 +33,7 @@ jobs:
       - name: Show failure details
         if: failure() || cancelled()
         run: |
-          grep -vE '^(    |CompileSwift|SwiftCompile|builtin|cd |$)' test.log | tail -60
+          grep -vE '^(    |CompileSwift|SwiftCompile|builtin|cd |$)' test.log | grep -vE 'not stripping|appintents|^[A-Z][A-Za-z\\ ]+ .*from project' | tail -40
           for report in $(ls -t ~/Library/Logs/DiagnosticReports/HTMLViewer*.ips 2>/dev/null | head -2); do
             tail -n +2 "$report" | jq -r '.exception, .termination, .asi, (.threads[] | select(.triggered) | .frames[:25][] | "\(.symbol) \(.sourceFile // "") \(.sourceLine // "")")'
           done

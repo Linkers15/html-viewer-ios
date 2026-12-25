@@ -226,11 +226,17 @@
       return xhrSend.apply(this, arguments);
     };
 
+    let navigationLogged = false;
     const observe = type => {
       try {
         new PerformanceObserver(list => {
           for (const e of list.getEntries()) {
             if (isSiteURL(e.name) || e.initiatorType === 'fetch' || e.initiatorType === 'xmlhttprequest') continue;
+            if (type === 'navigation') {
+              // Reported once when buffered and again after loading.
+              if (navigationLogged) continue;
+              navigationLogged = true;
+            }
             emit({
               kind: 'net', type: type === 'navigation' ? 'document' : e.initiatorType || 'other', method: 'GET', url: e.name,
               status: e.responseStatus || 0, duration: e.duration, size: e.encodedBodySize || e.transferSize || 0,
