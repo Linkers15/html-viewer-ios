@@ -1,4 +1,4 @@
-import WebKit
+@preconcurrency import WebKit
 
 /// Serves library files to WebKit. Reading happens off the main thread; WebKit callbacks stay on it.
 @MainActor

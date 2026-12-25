@@ -7,6 +7,10 @@ on:
 
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [HTMLViewerTests, HTMLViewerUITests]
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -17,7 +21,7 @@ jobs:
           device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone 1[5-9]"))][0].udid')
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
           xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" \
-            -derivedDataPath build -resultBundlePath Tests.xcresult -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build -resultBundlePath Tests.xcresult -only-testing:${{ matrix.target }} -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
             | tee test.log | grep -E '(error|warning):|Test Case|Executed|TEST|BUILD'
       - name: Export screenshots
         if: always()
@@ -25,7 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-results
+          name: ${{ matrix.target }}
           path: |
             attachments
             test.log
