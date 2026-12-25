@@ -42,11 +42,32 @@ final class PageTests: XCTestCase {
         return try await view.runAsync("return String(await (async () => { \(code) })())", in: .page) as? String ?? ""
     }
 
+    /// Polls the page itself: WebKit reports loading progress separately from script execution.
+    private func waitForScript(_ condition: String, in tab: Tab) async throws {
+        for _ in 0..<50 {
+            if try await evaluate("return \(condition)", in: tab) == "true" { return }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        let state = try await evaluate("return document.readyState + ' ' + location.href", in: tab)
+        XCTFail("\(condition) never became true. Page: \(state). Console: \(tab.console.entries.map(\.text))")
+    }
+
+    /// Guards against module scripts that only load some of the time.
+    func testModulesLoadEveryTime() async throws {
+        for round in 1...25 {
+            let tab = try await open("<title>\(round)</title><script type=module src=/app.js></script>",
+                                     files: ["app.js": "import { x } from './lib.js'; window.x = x;", "lib.js": "export const x = \(round);"])
+            let early = try await evaluate("return document.readyState + ' ' + document.title + ' ' + window.x", in: tab)
+            if early != "complete \(round) \(round)" { print("EARLY round \(round): \(early)") }
+            try await waitForScript("window.x === \(round)", in: tab)
+            browser.close(tab)
+        }
+    }
+
     func testModulesFetchCookiesAndStorage() async throws {
         let tab = try await open("<script type=module src=/app.js></script>",
                                  files: ["app.js": "import { x } from './lib.js'; window.x = x;", "lib.js": "export const x = 42;", "d.json": "{\"a\":7}"])
-        let module = try await evaluate("return window.x", in: tab)
-        XCTAssertEqual(module, "42")
+        try await waitForScript("window.x === 42", in: tab)
         let json = try await evaluate("return (await (await fetch('d.json')).json()).a", in: tab)
         XCTAssertEqual(json, "7")
         let cookie = try await evaluate("document.cookie = 'a=1; max-age=60'; document.cookie = 'b=2'; document.cookie = 'b=; max-age=0'; return document.cookie", in: tab)
