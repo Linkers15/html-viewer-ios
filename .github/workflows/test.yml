@@ -1,0 +1,31 @@
+name: Tests
+
+# macOS minutes are expensive on private repositories, so tests run for pull requests and on demand.
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          set -o pipefail
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone 1[5-9]"))][0].udid')
+          xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
+          xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" \
+            -derivedDataPath build -resultBundlePath Tests.xcresult -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+            | tee test.log | grep -E '(error|warning):|Test Case|Executed|TEST|BUILD'
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path attachments || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            attachments
+            test.log

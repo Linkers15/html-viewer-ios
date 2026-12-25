@@ -1,0 +1,83 @@
+import XCTest
+
+final class AppFlowTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = false
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), "\(element) is missing", file: file, line: line)
+        element.tap()
+    }
+
+    private func openWelcome() {
+        tap(app.buttons["Open Welcome"])
+        XCTAssertTrue(app.webViews.staticTexts["Welcome to HTML Viewer"].waitForExistence(timeout: 20))
+    }
+
+    func testFullscreenCornerHold() {
+        shot("1 library")
+        openWelcome()
+        shot("2 top bar")
+        tap(app.buttons["Menu"])
+        shot("3 menu")
+        tap(app.buttons["Fullscreen"])
+        XCTAssertTrue(app.buttons["Menu"].waitForNonExistence(timeout: 5))
+        sleep(1)
+        shot("4 fullscreen")
+
+        let corner = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.06))
+        corner.press(forDuration: 0.8)
+        XCTAssertFalse(app.buttons["Quit File"].waitForExistence(timeout: 1), "A short press must not open the menu")
+        corner.press(forDuration: 2.8)
+        XCTAssertTrue(app.buttons["Show Top Bar"].waitForExistence(timeout: 5))
+        shot("5 corner menu")
+        tap(app.buttons["Quit File"])
+        XCTAssertTrue(app.buttons["Open Welcome"].waitForExistence(timeout: 5))
+    }
+
+    func testDevToolsAndEditor() {
+        openWelcome()
+        tap(app.buttons["Menu"])
+        tap(app.buttons["DevTools"])
+        tap(app.buttons["Console"])
+        let input = app.descendants(matching: .any)["console-input"].firstMatch
+        tap(input)
+        input.typeText("6*7")
+        tap(app.buttons["Run"])
+        XCTAssertTrue(app.staticTexts["42"].waitForExistence(timeout: 5))
+        shot("6 console")
+        for (index, panel) in ["Elements", "Network", "Storage"].enumerated() {
+            tap(app.buttons[panel])
+            sleep(2)
+            shot("\(7 + index) \(panel.lowercased())")
+        }
+        tap(app.buttons["Close DevTools"])
+
+        tap(app.buttons["Menu"])
+        tap(app.buttons["Edit Source"])
+        let code = app.textViews["code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 10))
+        sleep(1)
+        shot("10 editor")
+        code.tap()
+        code.typeText("x")
+        tap(app.buttons["Save"])
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        tap(app.buttons["Close"])
+
+        tap(app.buttons["tabs"])
+        sleep(1)
+        shot("11 tabs")
+    }
+}

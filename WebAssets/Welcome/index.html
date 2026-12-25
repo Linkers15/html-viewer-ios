@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Welcome</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Welcome to HTML Viewer</h1>
+    <p>This page is a small website in your library. Edit it, break it, or delete it.</p>
+
+    <section>
+      <h2>Storage</h2>
+      <p>Visits, kept in localStorage: <strong id="visits">–</strong></p>
+      <p>Same count, kept in a cookie: <strong id="cookie">–</strong></p>
+      <p>Last five visits, kept in IndexedDB:</p>
+      <ul id="log"></ul>
+    </section>
+
+    <section>
+      <h2>Notifications</h2>
+      <button id="now">Notify me now</button>
+      <button id="later">Notify me in 10 seconds</button>
+      <p id="notify-status"></p>
+    </section>
+
+    <section>
+      <h2>Files and network</h2>
+      <button id="local">Load data.json</button>
+      <button id="remote">Call a web API</button>
+      <pre id="output">Nothing loaded yet.</pre>
+    </section>
+
+    <section>
+      <h2>Fullscreen</h2>
+      <p>Open the ••• menu and choose Fullscreen. To get back, press and hold the top-right corner of the screen.</p>
+      <p><a href="second.html">Go to the second page</a></p>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
