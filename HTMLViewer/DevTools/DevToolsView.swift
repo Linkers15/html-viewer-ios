@@ -59,6 +59,16 @@ struct DevToolsView: View {
     }
 }
 
+extension View {
+    /// Runs when the panel opens and after every load. Asking a page that is still being replaced only gives errors.
+    func onPageLoad(_ tab: Tab, _ work: @escaping () async -> Void) -> some View {
+        task(id: tab.isLoading) {
+            if tab.isLoading { try? await Task.sleep(nanoseconds: 1_500_000_000) }
+            if !Task.isCancelled { await work() }
+        }
+    }
+}
+
 struct ErrorText: View {
     var message: String
     var body: some View {
@@ -89,7 +99,7 @@ struct InfoPanel: View {
         }
         .listStyle(.plain)
         .refreshable { await load() }
-        .task(id: tab.isLoading) { await load() }
+        .onPageLoad(tab) { await load() }
     }
 
     private func load() async {
@@ -127,7 +137,7 @@ struct SourcesPanel: View {
         }
         .listStyle(.plain)
         .refreshable { await load() }
-        .task(id: tab.isLoading) { await load() }
+        .onPageLoad(tab) { await load() }
         .sheet(item: $document) { EditorView(document: $0) }
     }
 

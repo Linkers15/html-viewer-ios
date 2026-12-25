@@ -155,7 +155,7 @@ struct ElementsPanel: View {
                 .onChange(of: model.selected?.id) { id in if let id { withAnimation { proxy.scrollTo(id) } } }
             }
         }
-        .task(id: tab.isLoading) { await model.reload() }
+        .onPageLoad(tab) { await model.reload() }
         .onChange(of: model.isPicking) { onPicking($0) }
         .onDisappear { Task { try? await tab.perform("cancelPick()") } }
         .sheet(isPresented: $showsDetails) {

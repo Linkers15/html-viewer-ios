@@ -68,16 +68,21 @@ final class NotificationService: NSObject, ObservableObject {
 }
 
 extension NotificationService: UNUserNotificationCenterDelegate {
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    // Completion handlers instead of async: iOS requires the reply on the main thread and crashes the app otherwise,
+    // and the async versions reply from a background thread.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler reply: @escaping (UNNotificationPresentationOptions) -> Void) {
+        DispatchQueue.main.async { reply([.banner, .list, .sound]) }
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler reply: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let id = info["id"] as? String ?? ""
         let url = (info["url"] as? String).flatMap(URL.init(string:))
-        await MainActor.run { BrowserModel.shared.openFromNotification(url: url, id: id) }
+        DispatchQueue.main.async {
+            BrowserModel.shared.openFromNotification(url: url, id: id)
+            reply()
+        }
     }
 }

@@ -46,6 +46,7 @@ struct SettingsView: View {
                 Section("Privacy") {
                     NavigationLink("Notifications") { NotificationSettings() }
                     NavigationLink("Website Data") { WebsiteDataView() }
+                    NavigationLink("Crash Reports") { CrashReportList() }
                 }
             }
             .navigationTitle("Settings")
@@ -73,6 +74,29 @@ private struct NotificationSettings: View {
             }
         }
         .navigationTitle("Notifications")
+    }
+}
+
+private struct CrashReportList: View {
+    @State private var reports: [URL] = []
+
+    var body: some View {
+        List {
+            Section {
+                if reports.isEmpty { Text("No crashes recorded.").foregroundStyle(.secondary) }
+                ForEach(reports, id: \.self) { url in
+                    Button(url.lastPathComponent) { Dialogs.share([url]) }
+                        .swipeActions {
+                            Button("Delete", role: .destructive) {
+                                try? FileManager.default.removeItem(at: url)
+                                reports = CrashReporter.reports()
+                            }
+                        }
+                }
+            } footer: { Text("Tap a report to share it. Reports stay on this device; some only appear after the app is opened again.") }
+        }
+        .navigationTitle("Crash Reports")
+        .onAppear { reports = CrashReporter.reports() }
     }
 }
 

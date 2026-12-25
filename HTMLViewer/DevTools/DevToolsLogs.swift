@@ -76,6 +76,21 @@ extension NetworkEntry {
     }
 }
 
+extension Array {
+    /// Drops the oldest entries until both limits hold. Counting alone is not enough: a page that polls a large
+    /// response could otherwise use hundreds of megabytes and get the app killed.
+    mutating func trim(count limit: Int, bytes budget: Int, size: (Element) -> Int) {
+        var total = 0
+        var keep = 0
+        for entry in reversed() {
+            total += size(entry)
+            if keep >= limit || (total > budget && keep > 0) { break }
+            keep += 1
+        }
+        removeFirst(count - keep)
+    }
+}
+
 /// Logs are separate from Tab so that a chatty page only redraws the open DevTools panel.
 @MainActor
 final class ConsoleLog: ObservableObject {
@@ -84,7 +99,7 @@ final class ConsoleLog: ObservableObject {
     func append(_ new: [ConsoleEntry]) {
         guard !new.isEmpty else { return }
         entries.append(contentsOf: new)
-        if entries.count > 2000 { entries.removeFirst(entries.count - 2000) }
+        entries.trim(count: 2000, bytes: 4_000_000) { $0.text.utf8.count }
     }
 
     func clear() { entries = [] }
@@ -97,7 +112,7 @@ final class NetworkLog: ObservableObject {
     func append(_ new: [NetworkEntry]) {
         guard !new.isEmpty else { return }
         entries.append(contentsOf: new)
-        if entries.count > 1000 { entries.removeFirst(entries.count - 1000) }
+        entries.trim(count: 1000, bytes: 12_000_000) { $0.responseBody.utf8.count + $0.requestBody.utf8.count }
     }
 
     func clear() { entries = [] }

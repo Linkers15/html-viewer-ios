@@ -48,6 +48,40 @@ final class AppFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Open Welcome"].waitForExistence(timeout: 5))
     }
 
+    func testImportWithFilePicker() {
+        tap(app.buttons["Add"])
+        tap(app.buttons["Import Files or ZIP"])
+        sleep(3)
+        shot("12 picker")
+        // The library itself is visible in Files, so the sample page can be picked from there.
+        let browse = app.tabBars.buttons["Browse"]
+        if browse.waitForExistence(timeout: 5) { browse.tap() }
+        for name in ["On My iPhone", "HTML Viewer", "Welcome", "second"] {
+            let cell = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR identifier BEGINSWITH %@", name, name)).firstMatch
+            if cell.waitForExistence(timeout: 8) { cell.tap() }
+            sleep(1)
+            shot("13 picker \(name)")
+        }
+        tap(app.buttons["Open"].firstMatch)
+        XCTAssertTrue(app.staticTexts["second.html"].waitForExistence(timeout: 10))
+        shot("14 imported")
+    }
+
+    func testTypingAndScrollingInEditor() {
+        openWelcome()
+        tap(app.buttons["Menu"])
+        tap(app.buttons["Edit Source"])
+        let code = app.textViews["code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 10))
+        code.tap()
+        for _ in 0..<4 {
+            code.typeText("<b>\n\n  x\n")
+            code.swipeUp(velocity: .fast)
+            code.swipeDown(velocity: .fast)
+        }
+        XCTAssertTrue(app.buttons["Save"].isEnabled)
+    }
+
     func testDevToolsAndEditor() {
         openWelcome()
         tap(app.buttons["Menu"])

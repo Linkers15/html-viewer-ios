@@ -56,7 +56,9 @@ struct SiteResponder {
     }
 
     private func serve(_ file: URL, request: URLRequest) -> Response {
-        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
+        // Mapping keeps videos out of memory. Small files are simply read: a mapped file that shrinks crashes the reader.
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        guard let data = try? Data(contentsOf: file, options: size > 4_000_000 ? .mappedIfSafe : []) else {
             return Self.page(status: 500, title: "Could not read file", detail: file.lastPathComponent)
         }
         var headers = [
@@ -71,7 +73,7 @@ struct SiteResponder {
             }
             headers["Content-Range"] = "bytes \(range.lowerBound)-\(range.upperBound - 1)/\(data.count)"
             headers["Content-Length"] = "\(range.count)"
-            return Response(status: 206, headers: headers, body: data.subdata(in: range))
+            return Response(status: 206, headers: headers, body: data[data.startIndex + range.lowerBound ..< data.startIndex + range.upperBound])
         }
         headers["Content-Length"] = "\(data.count)"
         return Response(status: 200, headers: headers, body: data)

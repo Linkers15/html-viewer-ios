@@ -21,4 +21,11 @@ extension WKWebView {
             }
         }
     }
+
+    /// WebKit may report neither an image nor an error, which the generated async version does not allow for.
+    func snapshotImage(_ configuration: WKSnapshotConfiguration?) async -> UIImage? {
+        await withCheckedContinuation { continuation in
+            takeSnapshot(with: configuration) { image, _ in continuation.resume(returning: image) }
+        }
+    }
 }

@@ -171,7 +171,11 @@ final class BrowserModel: ObservableObject {
 
     private func freeMemory() {
         WebViewFactory.dropWarmView()
-        for tab in tabs where tab.id != selectedID { tab.discard() }
+        for tab in tabs where tab.id != selectedID {
+            tab.discard()
+            tab.console.clear()
+            tab.network.clear()
+        }
     }
 
     // MARK: View mode

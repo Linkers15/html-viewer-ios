@@ -118,7 +118,7 @@ struct PageMenu: View {
     }
 
     private func shareScreenshot() async {
-        guard let webView = tab.webView, let image = try? await webView.takeSnapshot(configuration: nil), let data = image.pngData()
+        guard let webView = tab.webView, let image = await webView.snapshotImage(nil), let data = image.pngData()
         else { return Toast.shared.show("Could not take a screenshot") }
         shareData(data, "\(fileName).png")
     }

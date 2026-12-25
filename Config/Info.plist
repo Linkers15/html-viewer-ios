@@ -38,6 +38,10 @@
 	<key>NSLocationWhenInUseUsageDescription</key><string>Pages you open can ask for your location.</string>
 	<key>NSLocalNetworkUsageDescription</key><string>Pages you open can connect to servers on your network.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key><string>Lets you save images and screenshots to your photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>Pages you open can ask for photos to upload.</string>
+	<key>NSSpeechRecognitionUsageDescription</key><string>Pages you open can ask to turn speech into text.</string>
+	<key>NSMotionUsageDescription</key><string>Pages you open can ask for motion data.</string>
+	<key>NSFaceIDUsageDescription</key><string>Pages you open can ask to sign you in with Face ID.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

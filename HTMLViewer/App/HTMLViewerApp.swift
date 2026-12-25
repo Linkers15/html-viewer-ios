@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct HTMLViewerApp: App {
     init() {
+        CrashReporter.shared.start()
         // Must exist before launch finishes, or a tap on a notification that starts the app is lost.
         _ = NotificationService.shared
         LibraryStore.shared.installWelcomeSite()

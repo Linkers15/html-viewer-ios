@@ -155,6 +155,45 @@ final class PageTests: XCTestCase {
         XCTAssertEqual(after, "granted")
     }
 
+    func testAlertThatIsNeverAnsweredDoesNotCrash() async throws {
+        let tab = try await open("<p>alert</p>")
+        let view = try XCTUnwrap(tab.webView)
+        view.evaluateJavaScript("setTimeout(() => { window.answer = String(confirm('Really?')) })", completionHandler: nil)
+        try await waitUntil("alert") { Dialogs.topViewController is UIAlertController }
+        // Taken off screen by something else, the way a closing sheet does it.
+        Dialogs.topViewController?.presentingViewController?.dismiss(animated: false)
+        try await waitForScript("window.answer === 'false'", in: tab)
+    }
+
+    func testPopupsOpenInNewTab() async throws {
+        let tab = try await open("<p>opener</p>", files: ["two.html": "<title>Two</title>"])
+        _ = try await evaluate("window.child = window.open('two.html'); return ''", in: tab)
+        try await waitUntil("popup") { self.browser.tabs.count == 2 && self.browser.current?.title == "Two" }
+        browser.select(tab)
+        _ = try await evaluate("window.child.close()", in: tab)
+        try await waitUntil("popup to close") { self.browser.tabs.count == 1 }
+    }
+
+    /// Opens, reloads, discards and closes pages while they are still loading.
+    func testClosingPagesWhileLoading() async throws {
+        let big = String(repeating: "x", count: 6_000_000)
+        let page = folder.appendingPathComponent("busy.html")
+        try Data("<img src=big.bin><script src=big.bin></script><script>for (let i = 0; i < 20; i++) fetch('big.bin?' + i)</script>".utf8).write(to: page)
+        try Data(big.utf8).write(to: folder.appendingPathComponent("big.bin"))
+        for round in 0..<30 {
+            browser.open(file: page)
+            let tab = try XCTUnwrap(browser.current)
+            try await Task.sleep(nanoseconds: UInt64(round % 6) * 40_000_000)
+            if round % 3 == 0 { tab.reload() }
+            if round % 3 == 1 {
+                tab.discard()
+                tab.activate()
+            }
+            browser.close(tab)
+        }
+        XCTAssertTrue(browser.tabs.isEmpty)
+    }
+
     func testViewModeIsRememberedPerFile() async throws {
         let tab = try await open("<p>mode</p>")
         XCTAssertEqual(tab.mode, .topBar)

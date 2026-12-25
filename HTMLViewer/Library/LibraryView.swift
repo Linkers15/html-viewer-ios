@@ -22,11 +22,8 @@ private struct FolderView: View {
     @State private var items: [LibraryItem] = []
     @State private var isLoaded = false
     @State private var query = ""
-    @State private var picker: PickerKind?
     @State private var editing: EditorDocument?
     @State private var moving: LibraryItem?
-
-    private enum PickerKind { case files, folder }
 
     private struct LoadKey: Equatable { var revision: Int; var sort: LibrarySort; var query: String }
 
@@ -58,11 +55,6 @@ private struct FolderView: View {
         .toolbar { toolbar }
         .refreshable { store.changed() }
         .task(id: LoadKey(revision: store.revision, sort: sort, query: query)) { await load() }
-        .fileImporter(isPresented: Binding(get: { picker != nil }, set: { if !$0 { picker = nil } }),
-                      allowedContentTypes: picker == .folder ? [.folder] : [.item], allowsMultipleSelection: true) { result in
-            guard case .success(let urls) = result else { return }
-            Task { await store.importItems(urls, into: folder) }
-        }
         .sheet(item: $editing) { EditorView(document: $0) }
         .sheet(item: $moving) { item in FolderPicker(item: item) }
     }
@@ -84,8 +76,8 @@ private struct FolderView: View {
         VStack(spacing: 14) {
             Text(isRoot ? "Import a file or a website folder to get started." : "This folder is empty.")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button("Import Files") { picker = .files }.buttonStyle(.borderedProminent)
-            Button("Import Website Folder") { picker = .folder }
+            Button("Import Files") { pick(folders: false) }.buttonStyle(.borderedProminent)
+            Button("Import Website Folder") { pick(folders: true) }
         }
         .padding(32)
     }
@@ -94,8 +86,8 @@ private struct FolderView: View {
         ToolbarItem(placement: .primaryAction) {
             Menu {
                 Section {
-                    Button("Import Files or ZIP", systemImage: "square.and.arrow.down") { picker = .files }
-                    Button("Import Website Folder", systemImage: "folder.badge.plus") { picker = .folder }
+                    Button("Import Files or ZIP", systemImage: "square.and.arrow.down") { pick(folders: false) }
+                    Button("Import Website Folder", systemImage: "folder.badge.plus") { pick(folders: true) }
                     Button("Download from Web Address", systemImage: "link") { Task { await importFromWeb() } }
                 }
                 Section {
@@ -193,6 +185,16 @@ private struct FolderView: View {
     }
 
     // MARK: Actions
+
+    private func pick(folders: Bool) {
+        Dialogs.pickFiles(folders: folders) { urls in
+            Task {
+                await store.importItems(urls, into: folder)
+                // Picked files are copies made for us, so they can go. Picked folders are the originals.
+                if !folders { for url in urls { try? FileManager.default.removeItem(at: url) } }
+            }
+        }
+    }
 
     private func open(_ item: LibraryItem) {
         if item.url.pathExtension.lowercased() == "zip" {

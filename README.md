@@ -9,6 +9,11 @@ A fast viewer, browser and editor for HTML files and whole websites on iPhone an
 
 To run it from a Mac instead, open `HTMLViewer.xcodeproj` in Xcode 16 or later, choose your team under Signing & Capabilities, and press Run.
 
+### If something goes wrong
+
+- **Open does nothing when picking a website folder:** some sideloading tools sign apps in a way that stops iOS from granting access to folders. Import the folder as a ZIP, or use the Files app to copy it to On My iPhone › HTML Viewer.
+- **The app crashes:** open Settings › Crash Reports in the app, tap the newest report to share it, and attach it to an [issue](../../issues). Reports can contain file names, so have a look first.
+
 ## Features
 
 **Library**

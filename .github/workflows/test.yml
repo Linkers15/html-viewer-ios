@@ -16,7 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         target: [HTMLViewerTests, HTMLViewerUITests]
-    runs-on: macos-15
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +25,8 @@ jobs:
         timeout-minutes: 14
         run: |
           set -o pipefail
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone 1[5-9]"))][0].udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
+          xcrun simctl list devices | grep -B99 "$device" | grep -e '^--' -e "$device" | tail -2
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
           xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" \
             -derivedDataPath build -resultBundlePath Tests.xcresult -only-testing:${{ matrix.target }} -parallel-testing-enabled NO \
@@ -52,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.target }}
+          name: ${{ matrix.target }}-${{ matrix.os }}
           path: |
             attachments
             test.log

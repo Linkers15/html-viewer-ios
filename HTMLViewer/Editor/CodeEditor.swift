@@ -50,6 +50,7 @@ final class CodeTextView: UITextView, UITextViewDelegate {
     private var fontSize = 0.0
     private var tokens: [SyntaxHighlighter.Token] = []
     private var highlighted = NSRange(location: 0, length: 0)
+    private var highlightPending = false
     private var highlightTask: Task<Void, Never>?
     fileprivate var lineStarts: [Int] = [0]
 
@@ -131,14 +132,14 @@ final class CodeTextView: UITextView, UITextViewDelegate {
     }
 
     func goTo(line: Int) {
-        let start = lineStarts[max(0, min(line - 1, lineStarts.count - 1))]
+        let start = min(lineStarts[max(0, min(line - 1, lineStarts.count - 1))], textStorage.length)
         selectedRange = NSRange(location: start, length: 0)
         becomeFirstResponder()
-        scrollRangeToVisible(NSRange(location: start, length: 1))
+        scrollRangeToVisible(NSRange(location: start, length: 0))
     }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText replacement: String) -> Bool {
-        guard replacement == "\n" else { return true }
+        guard replacement == "\n", NSMaxRange(range) <= textStorage.length else { return true }
         // Carry the indentation over to the new line.
         let lineStart = lineStarts[line(at: range.location)]
         let before = (text as NSString).substring(with: NSRange(location: lineStart, length: range.location - lineStart))
@@ -176,7 +177,7 @@ final class CodeTextView: UITextView, UITextViewDelegate {
     }
 
     private func highlightVisible() {
-        guard !tokens.isEmpty, markedTextRange == nil else { return }
+        guard !tokens.isEmpty, markedTextRange == nil, textStorage.editedMask.isEmpty else { return }
         let visible = visibleRange()
         if visible.location >= highlighted.location, NSMaxRange(visible) <= NSMaxRange(highlighted), highlighted.length > 0 { return }
         let margin = 3000
@@ -230,7 +231,15 @@ final class CodeTextView: UITextView, UITextViewDelegate {
         gutter.setNeedsDisplay()
     }
 
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { highlightVisible() }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // Text edits scroll too, and changing attributes in the middle of an edit raises an exception.
+        guard !highlightPending else { return }
+        highlightPending = true
+        DispatchQueue.main.async { [weak self] in
+            self?.highlightPending = false
+            self?.highlightVisible()
+        }
+    }
 
     // MARK: Keyboard accessory
 

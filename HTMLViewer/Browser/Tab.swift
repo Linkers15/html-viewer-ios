@@ -29,6 +29,7 @@ final class Tab: NSObject, ObservableObject, Identifiable {
 
     private var observations: [NSKeyValueObservation] = []
     private var interactionState: Any?
+    private var lastTermination = Date.distantPast
 
     init(url: URL?, title: String = "New Tab", mode: ViewMode) {
         self.url = url
@@ -116,7 +117,7 @@ final class Tab: NSObject, ObservableObject, Identifiable {
         let configuration = WKSnapshotConfiguration()
         configuration.snapshotWidth = 220
         configuration.afterScreenUpdates = false
-        snapshot = try? await webView.takeSnapshot(configuration: configuration)
+        snapshot = await webView.snapshotImage(configuration) ?? snapshot
     }
 
     // MARK: Navigation
@@ -199,6 +200,8 @@ final class Tab: NSObject, ObservableObject, Identifiable {
     }
 
     static func message(of error: Error) -> String {
+        let text = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? ""
+        if text.contains("__dt") || text.contains("__hv") { return "DevTools are not available on this page." }
         (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
     }
 }
@@ -261,14 +264,17 @@ extension Tab: WKNavigationDelegate {
 
     private func failed(_ error: Error) {
         let error = error as NSError
-        // Cancelled, or the navigation turned into a download.
-        if error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && error.code == 102) { return }
+        // Cancelled, turned into a download, or handed to the media player.
+        if error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && [102, 204].contains(error.code)) { return }
         loadError = networkBlocked && !isLocal ? "The network is blocked for this tab." : error.localizedDescription
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        console.append([ConsoleEntry(level: .warn, text: "The page ran out of memory and was reloaded.")])
-        webView.reload()
+        console.append([ConsoleEntry(level: .warn, text: "The page's process was stopped, usually for using too much memory.")])
+        // Reloading a page that is simply too heavy would go on forever.
+        let isRepeated = Date().timeIntervalSince(lastTermination) < 20
+        lastTermination = Date()
+        if isRepeated { loadError = "This page keeps using too much memory." } else { webView.reload() }
     }
 }
 

@@ -44,6 +44,10 @@ jobs:
           name: HTMLViewer-ipa
           path: HTMLViewer.ipa
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HTMLViewer-dSYM
+          path: build/Build/Products/Release-iphoneos/HTMLViewer.app.dSYM
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         env:

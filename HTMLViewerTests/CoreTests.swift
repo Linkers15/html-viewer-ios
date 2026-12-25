@@ -107,6 +107,25 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(SiteResponder.byteRange("bytes=4-2", length: 10))
     }
 
+    @MainActor
+    func testLogsStayWithinMemoryBudget() {
+        let log = NetworkLog()
+        let body = String(repeating: "x", count: 200_000)
+        for _ in 0..<200 { log.append([NetworkEntry(type: "fetch", url: "https://a.b/", responseBody: body)]) }
+        XCTAssertEqual(log.entries.count, 60)
+        let console = ConsoleLog()
+        console.append((0..<5000).map { ConsoleEntry(level: .log, text: "\($0)") })
+        XCTAssertEqual(console.entries.count, 2000)
+        XCTAssertEqual(console.entries.last?.text, "4999")
+    }
+
+    func testCrashReportIsSaved() throws {
+        CrashReporter.save("details", kind: "test")
+        let report = try XCTUnwrap(CrashReporter.reports().first { $0.lastPathComponent.hasPrefix("test-") })
+        XCTAssertTrue(try String(contentsOf: report, encoding: .utf8).contains("details"))
+        try FileManager.default.removeItem(at: report)
+    }
+
     // MARK: ZIP
 
     func testZipRoundTrip() throws {

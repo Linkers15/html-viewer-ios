@@ -75,7 +75,7 @@ private struct KeyValueList: View {
             .listStyle(.plain)
             .refreshable { await load() }
         }
-        .task(id: tab.isLoading) { await load() }
+        .onPageLoad(tab) { await load() }
         .sheet(item: $editing) { item in
             StorageEditor(item: item, keyIsEditable: true) { updated in
                 change {
@@ -226,7 +226,7 @@ private struct IndexedDBList: View {
             .refreshable { await load() }
             .toolbar(.hidden, for: .navigationBar)
         }
-        .task(id: tab.isLoading) { await load() }
+        .onPageLoad(tab) { await load() }
     }
 
     private func load() async {

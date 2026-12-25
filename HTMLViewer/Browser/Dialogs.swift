@@ -1,4 +1,5 @@
 import UIKit
+import UniformTypeIdentifiers
 
 /// UIKit alerts and share sheets, presented above whatever is on screen.
 @MainActor
@@ -11,16 +12,73 @@ enum Dialogs {
         return top
     }
 
-    /// Shows an alert and waits for `configure` to add actions that call its argument exactly once.
+    /// Resolves exactly once. If the alert goes away without an answer, or could not be shown at all, letting go of
+    /// it answers with the fallback. WebKit crashes the app when a page's alert() is never answered.
+    private final class Answer<T> {
+        private var continuation: CheckedContinuation<T, Never>?
+        private let fallback: T
+
+        init(_ continuation: CheckedContinuation<T, Never>, fallback: T) {
+            self.continuation = continuation
+            self.fallback = fallback
+        }
+
+        func give(_ value: T) {
+            continuation?.resume(returning: value)
+            continuation = nil
+        }
+
+        deinit { continuation?.resume(returning: fallback) }
+    }
+
+    /// Waits until something can be presented: not on top of another alert, nor during a transition.
+    private static func presenter() async -> UIViewController? {
+        for _ in 0..<600 {
+            if let top = topViewController, !(top is UIAlertController), !top.isBeingPresented, !top.isBeingDismissed,
+               top.viewIfLoaded?.window != nil { return top }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        return nil
+    }
+
+    /// `configure` adds actions that call its argument.
     private static func present<T>(title: String?, message: String?, fallback: T,
                                    configure: (UIAlertController, @escaping (T) -> Void) -> Void) async -> T {
-        // Two alerts cannot be shown at once: wait for the current one to go away.
-        while topViewController is UIAlertController { try? await Task.sleep(nanoseconds: 100_000_000) }
-        guard let top = topViewController else { return fallback }
+        guard let top = await presenter() else { return fallback }
         return await withCheckedContinuation { continuation in
+            let answer = Answer(continuation, fallback: fallback)
             let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-            configure(alert) { continuation.resume(returning: $0) }
+            configure(alert) { answer.give($0) }
             top.present(alert, animated: true)
+        }
+    }
+
+    // MARK: Files
+
+    private final class PickerDelegate: NSObject, UIDocumentPickerDelegate {
+        let onPick: ([URL]) -> Void
+        init(onPick: @escaping ([URL]) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onPick(urls) }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { onPick([]) }
+    }
+
+    /// The picker only holds its delegate weakly.
+    private static var pickerDelegate: PickerDelegate?
+
+    /// Files are handed over as copies. Asking for the originals leaves the picker's Open button dead in apps that were
+    /// re-signed for sideloading, because iOS then refuses to grant them access. Folders cannot be copied this way.
+    static func pickFiles(folders: Bool, onPick: @escaping ([URL]) -> Void) {
+        Task {
+            guard let top = await presenter() else { return }
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: folders ? [.folder] : [.item], asCopy: !folders)
+            picker.allowsMultipleSelection = true
+            let delegate = PickerDelegate { urls in
+                pickerDelegate = nil
+                if !urls.isEmpty { onPick(urls) }
+            }
+            pickerDelegate = delegate
+            picker.delegate = delegate
+            top.present(picker, animated: true)
         }
     }
 
