@@ -16,16 +16,17 @@ jobs:
       fail-fast: false
       matrix:
         target: [HTMLViewerTests, HTMLViewerUITests]
-        os: [macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
+        # Each runner only drives simulators its Xcode knows about.
+        include-os: [{ os: macos-15, ios: iOS-18 }, { os: macos-26, ios: iOS-26 }]
+    runs-on: ${{ matrix.include-os.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Test
-        timeout-minutes: 14
+        timeout-minutes: 12
         run: |
           set -o pipefail
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("${{ matrix.include-os.ios }}")) | .value[] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
           xcrun simctl list devices | grep -B99 "$device" | grep -e '^--' -e "$device" | tail -2
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
           xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" \
@@ -54,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.target }}-${{ matrix.os }}
+          name: ${{ matrix.target }}-${{ matrix.include-os.ios }}
           path: |
             attachments
             test.log

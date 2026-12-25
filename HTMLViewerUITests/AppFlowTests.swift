@@ -43,7 +43,9 @@ final class AppFlowTests: XCTestCase {
         corner.press(forDuration: 2.8)
         sleep(1)
         shot("5 corner menu")
-        XCTAssertTrue(app.buttons["Show Top Bar"].waitForExistence(timeout: 5))
+        // Files remember their mode, so put it back for the other tests.
+        tap(app.buttons["Show Top Bar"])
+        tap(app.buttons["Menu"])
         tap(app.buttons["Quit File"])
         XCTAssertTrue(app.buttons["Open Welcome"].waitForExistence(timeout: 5))
     }
@@ -63,8 +65,13 @@ final class AppFlowTests: XCTestCase {
             shot("13 picker \(name)")
         }
         tap(app.buttons["Open"].firstMatch)
-        XCTAssertTrue(app.staticTexts["second.html"].waitForExistence(timeout: 10))
+        sleep(3)
         shot("14 imported")
+        // File rows are buttons, labelled with the name, size and date.
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "second.html")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Second page"].waitForExistence(timeout: 10))
     }
 
     func testTypingAndScrollingInEditor() {

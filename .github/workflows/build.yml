@@ -3,7 +3,7 @@ name: Build IPA
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", ".github/workflows/test.yml"]
+    paths-ignore: ["**.md", ".github/workflows/test.yml", "HTMLViewerTests/**", "HTMLViewerUITests/**"]
     tags: ["v*"]
   workflow_dispatch:
 
