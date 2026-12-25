@@ -7,14 +7,18 @@ on:
     branches: [diag-picker]
 jobs:
   diag:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        r: [{ os: macos-15, ios: iOS-18 }, { os: macos-26, ios: iOS-26 }]
+    runs-on: ${{ matrix.r.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Test
         timeout-minutes: 11
         run: |
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("${{ matrix.r.ios }}")) | .value[] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
           echo "device=$device" >> $GITHUB_ENV
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
           for d in ~/Library/Developer/CoreSimulator/Devices/$device/data/Containers/Shared/AppGroup/*/; do
