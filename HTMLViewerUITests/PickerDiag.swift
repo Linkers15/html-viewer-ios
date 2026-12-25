@@ -14,8 +14,8 @@ final class PickerDiag: XCTestCase {
         app.buttons["Add"].tap(); app.buttons["Import Files or ZIP"].tap(); sleep(4)
         for step in 0..<9 {
             if cell(target).waitForExistence(timeout: 2) { break }
-            if folder == "Welcome", cell("Welcome").exists { cell("Welcome").tap() }
-            else if cell("HTML Viewer").exists, folder == "Welcome" { cell("HTML Viewer").tap() }
+            if cell(folder).exists { cell(folder).tap() }
+            else if cell("HTML Viewer").exists { cell("HTML Viewer").tap() }
             else if cell("On My iPhone").exists { cell("On My iPhone").tap() }
             else if app.staticTexts["On My iPhone"].exists, app.staticTexts["Locations"].exists { app.staticTexts["On My iPhone"].tap() }
             else if app.tabBars.buttons["Browse"].exists, step == 0 { app.tabBars.buttons["Browse"].tap() }
@@ -34,8 +34,7 @@ final class PickerDiag: XCTestCase {
         print("DIAG \(tag) pickerOpen=\(app.buttons["Deselect All"].exists) imported=\(row.exists)")
     }
 
-    func test1() { run("second", folder: "Welcome", original: false, tag: "own-copy") }
-    func test2() { run("second", folder: "Welcome", original: true, tag: "own-original") }
-    func test3() { run("outside", folder: "", original: false, tag: "outside-copy") }
-    func test4() { run("outside", folder: "", original: true, tag: "outside-original") }
+    func test1() { run("fresh", folder: "Fresh", original: false, tag: "fresh") }
+    func test2() { run("copied", folder: "Copied", original: false, tag: "copied") }
+    func test3() { run("second", folder: "Welcome", original: false, tag: "welcome") }
 }

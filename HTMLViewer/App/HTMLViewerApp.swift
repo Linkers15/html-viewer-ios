@@ -7,6 +7,19 @@ struct HTMLViewerApp: App {
         // Must exist before launch finishes, or a tap on a notification that starts the app is lost.
         _ = NotificationService.shared
         LibraryStore.shared.installWelcomeSite()
+        let fm = FileManager.default, root = LibraryStore.shared.root
+        let fresh = root.appendingPathComponent("Fresh"), copied = root.appendingPathComponent("Copied")
+        if !fm.fileExists(atPath: fresh.path) {
+            try? fm.createDirectory(at: fresh, withIntermediateDirectories: true)
+            try? Data("<h1>f</h1>".utf8).write(to: fresh.appendingPathComponent("fresh.html"))
+            let src = fm.temporaryDirectory.appendingPathComponent("src")
+            try? fm.createDirectory(at: src, withIntermediateDirectories: true)
+            try? Data("<h1>c</h1>".utf8).write(to: src.appendingPathComponent("copied.html"))
+            try? fm.copyItem(at: src, to: copied)
+            for n in ["Welcome", "Welcome/second.html", "Fresh", "Fresh/fresh.html", "Copied"] {
+                NSLog("PICKDIAG attrs %@ %@", n, String(describing: try? fm.attributesOfItem(atPath: root.appendingPathComponent(n).path)))
+            }
+        }
     }
 
     var body: some Scene {
