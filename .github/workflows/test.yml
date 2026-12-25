@@ -29,6 +29,14 @@ jobs:
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("${{ matrix.include-os.ios }}")) | .value[] | select(.name | test("^iPhone 1[5-9]"))][-1].udid')
           xcrun simctl list devices | grep -B99 "$device" | grep -e '^--' -e "$device" | tail -2
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
+          # A file in a personal folder, for the import test.
+          for group in ~/Library/Developer/CoreSimulator/Devices/"$device"/data/Containers/Shared/AppGroup/*/; do
+            id=$(plutil -extract MCMMetadataIdentifier raw "$group.com.apple.mobile_container_manager.metadata.plist")
+            if [ "$id" = group.com.apple.FileProvider.LocalStorage ]; then
+              mkdir -p "$group/File Provider Storage/Personal"
+              echo '<h1>Outside</h1>' > "$group/File Provider Storage/Personal/outside.html"
+            fi
+          done
           xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" \
             -derivedDataPath build -resultBundlePath Tests.xcresult -only-testing:${{ matrix.target }} -parallel-testing-enabled NO \
             -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 \
