@@ -70,7 +70,7 @@ enum Dialogs {
     static func pickFiles(folders: Bool, onPick: @escaping ([URL]) -> Void) {
         Task {
             guard let top = await presenter() else { return }
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes: folders ? [.folder] : [.item], asCopy: !folders)
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: folders ? [.folder] : [.item], asCopy: !folders && !UserDefaults.standard.bool(forKey: "diagOriginal"))
             picker.allowsMultipleSelection = true
             let delegate = PickerDelegate { urls in
                 pickerDelegate = nil

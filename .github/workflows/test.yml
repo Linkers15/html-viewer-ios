@@ -27,13 +27,13 @@ jobs:
           done
           xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" -derivedDataPath build \
             -resultBundlePath Tests.xcresult -only-testing:HTMLViewerUITests/PickerDiag -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 > test.log 2>&1 || true
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 > test.log 2>&1 || true
           grep -E 'error:|Test Case|DIAG' test.log
       - name: Logs
         if: always()
         run: |
-          xcrun simctl spawn $device log show --last 6m --style compact --predicate 'eventMessage CONTAINS "PICKDIAG" OR ((process == "HTMLViewer" OR process CONTAINS "Document" OR process CONTAINS "Files") AND (messageType == error OR messageType == fault OR subsystem CONTAINS "DocumentManager" OR subsystem CONTAINS "DocumentPicker"))' > sys.log || true
-          wc -l sys.log; grep -E "PICKDIAG|pick|Pick|xten|andbox|ntitle|copy|Copy|denied" sys.log | cut -c1-420 | tail -150
+          xcrun simctl spawn $device log show --last 6m --style compact --info --debug --predicate 'eventMessage CONTAINS "PICKDIAG" OR ((process == "HTMLViewer" OR process CONTAINS "Document" OR process CONTAINS "Files") AND (messageType == error OR messageType == fault OR subsystem CONTAINS "DocumentManager" OR subsystem CONTAINS "DocumentPicker"))' > sys.log || true
+          grep -E "PICKDIAG|\[TAP\]|TAP|did pick|didPick|sandbox|xtension issue|wrapper|bookmark|ookmark|TCC|import" sys.log | grep -v "log run" | cut -c1-700 | head -150
           codesign -d --entitlements - build/Build/Products/Debug-iphonesimulator/HTMLViewer.app 2>&1 | head -30
       - name: Shots
         if: always()
