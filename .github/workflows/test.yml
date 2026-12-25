@@ -4,6 +4,11 @@ name: Tests
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      print_screenshots:
+        description: Also print screenshots to the log as base64
+        type: boolean
+        default: false
 
 jobs:
   test:
@@ -12,20 +17,38 @@ jobs:
       matrix:
         target: [HTMLViewerTests, HTMLViewerUITests]
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Test
+        timeout-minutes: 14
         run: |
           set -o pipefail
           device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone 1[5-9]"))][0].udid')
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
           xcodebuild test -project HTMLViewer.xcodeproj -scheme HTMLViewer -destination "id=$device" \
-            -derivedDataPath build -resultBundlePath Tests.xcresult -only-testing:${{ matrix.target }} -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build -resultBundlePath Tests.xcresult -only-testing:${{ matrix.target }} -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 \
             | tee test.log | grep -E '(error|warning):|Test Case|Executed|TEST|BUILD'
+      - name: Show failure details
+        if: failure() || cancelled()
+        run: |
+          grep -vE '^(    |CompileSwift|SwiftCompile|builtin|cd |$)' test.log | tail -60
+          for report in $(ls -t ~/Library/Logs/DiagnosticReports/HTMLViewer*.ips 2>/dev/null | head -2); do
+            tail -n +2 "$report" | jq -r '.exception, .termination, .asi, (.threads[] | select(.triggered) | .frames[:25][] | "\(.symbol) \(.sourceFile // "") \(.sourceLine // "")")'
+          done
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path attachments || true
+      - name: Print screenshots
+        if: always() && inputs.print_screenshots
+        run: |
+          cd attachments
+          jq -r '.[].attachments[] | select(.exportedFileName | endswith(".png")) | "\(.exportedFileName)\t\(.suggestedHumanReadableName)"' manifest.json |
+          while IFS=$'\t' read -r file name; do
+            sips -Z 1100 -s format jpeg -s formatOptions 55 "$file" --out shot.jpg > /dev/null
+            echo "SHOT $name $(base64 -i shot.jpg | tr -d '\n')"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
